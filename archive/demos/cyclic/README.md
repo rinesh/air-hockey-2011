@@ -1,6 +1,7 @@
-# Cyclic Web
+# Cyclic — Restored Edition
 
-Dependency-free Canvas 2D port of Rinesh Thomas’s Cyclic. Hold touch, mouse, or Space to extend the orb and release to retract. Reimplements the 2012 snapshot's rotating defender, five lives, and respawning cubes. The browser edition uses new vector art, tuned pacing, and synthesized effects. Store purchases, Game Center, and later iOS-only systems are not part of this port. Scores are saved only in the current browser.
+The original iOS-era art, bitmap score font, music and sound effects were recovered from the original project's Cocos2d-x archive. The artwork and audio here are the original asset files, not generated replacements. Music: Vincent Thomas. The archived in-game credits list Rinesh Thomas, Vincent Thomas and Santosh S. Bijur.
 
-Serve this directory using any static HTTP server. `sim.mjs` is independent of the browser and owns gameplay state. `game.mjs` implements fixed-step animation, drawing, controls, and browser storage.
+The modern Canvas port reinstates the 320×480 composition, original sprites, hold-and-release orbit, distance-based scoring and the three power-ups of the free iOS edition. It retains a browser-only best score. Platform-specific purchases, leaderboards and social integrations are not part of the port. No additional license is granted for the archived assets.
 
+[Original trailer on Rinesh’s channel](https://www.youtube.com/watch?v=CsJFM3tOQSk)

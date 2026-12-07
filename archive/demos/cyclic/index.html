@@ -1,38 +1,21 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#151a17">
-<meta name="description" content="Cyclic, Rinesh Thomas’s one-button arcade game. Hold to widen your orbit and defend the center.">
-<title>Cyclic — One-button orbit arcade</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<main>
-<header>
-  <a href="../../cyclic.html" class="archive">← R blog archive</a>
-  <span>FLASH · iOS · WEB</span>
-</header>
-<div class="title"><h1>CYCLIC<span>.</span></h1><p>One button.<br>One orbit.</p></div>
-<section class="machine" aria-label="Cyclic game">
-  <div class="hud">
-    <div><span>SCORE</span><strong id="score">0</strong></div>
-    <div><span>BEST</span><strong id="best">0</strong></div>
-    <div class="life"><span>LIVES</span><strong id="lives" aria-label="5 lives">◆◆◆◆◆</strong></div>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#056c82"><meta name="description" content="Play the restored Cyclic with the original iOS sprites and Vincent Thomas’s original soundtrack.">
+<title>Cyclic — Restored Edition</title><link rel="stylesheet" href="classic.css">
+</head><body><main>
+<header><a href="../../cyclic.html">← R blog archive</a><span>CYCLIC · RESTORED EDITION</span></header>
+<div id="screen" class="screen">
+  <canvas id="canvas" width="640" height="960" aria-label="Cyclic game field"></canvas>
+  <div id="hud" class="sr" aria-live="off"><span id="score">Score 0</span>, <span id="lives">5 lives</span>, <span id="best">Best 0</span></div>
+  <button id="pause" class="icon pause" aria-label="Pause" title="Pause" hidden><img src="assets/PauseNormal.png" alt=""></button>
+  <div id="panel" class="panel">
+     <h1 id="panelTitle" class="sr">Cyclic</h1>
+     <p id="panelBody" hidden></p>
+     <button id="play" class="primary" disabled>Tap here to play</button>
   </div>
-  <div class="screen" id="screen">
-    <canvas id="canvas" aria-label="Orbiting defender and incoming cubes"></canvas>
-    <div id="panel" class="panel">
-      <p id="stamp" class="stamp">ORBIT ARCADE</p>
-      <h2 id="panelTitle">Defend the center.</h2>
-      <p id="panelBody">Pop the incoming cubes with the red orb before they reach the triangle.</p>
-      <button id="play" type="button">Play</button>
-    </div>
-  </div>
-  <div class="controls"><p><b>Hold</b> to widen. <b>Release</b> to pull in.<small>Touch or click the field, or hold Space.</small></p><button id="pause" type="button" aria-label="Pause">Pause</button><button id="sound" type="button" aria-pressed="false" aria-label="Toggle sound">Sound off</button></div>
-</section>
-<footer>Original game by Rinesh Thomas. Original music by Vincent Thomas (not included in this port). <a href="https://github.com/rinesh/air-hockey-2011/tree/main/archive/source/cyclic">2012 C++ source</a></footer>
-</main>
-<script type="module" src="game.mjs"></script>
-</body></html>
+</div>
+<div class="controls"><p><strong>Hold</strong> to widen your orbit. <strong>Release</strong> to pull in.<small>Touch, click, or hold Space. Press P to pause.</small></p><button id="sound" class="icon" aria-label="Mute sound" aria-pressed="true" title="Toggle sound"><img src="assets/soundOn.png" alt=""></button></div>
+<footer>Game by Rinesh Thomas. Original music by Vincent Thomas. <a href="https://www.youtube.com/watch?v=CsJFM3tOQSk">2013 trailer</a> · <a href="../../cyclic.html">History and credits</a></footer>
+<audio id="music" src="assets/cyclicBGM.mp3" loop preload="auto"></audio>
+</main><script type="module" src="classic.mjs"></script></body></html>
