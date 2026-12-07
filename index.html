@@ -1,0 +1,676 @@
+<!--
+    Author : Rinesh Thomas
+-->
+
+<!--
+  A simple Air hockey game.
+-->
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+  "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>
+Air hockey
+</title>
+
+<!--=============================-->
+        <!-- Copy this part to your app. -->
+        <!-- START                       -->
+        <!--=============================-->
+        <!-- libs -->
+    <script type="text/javascript" src="box2d-3d/third_party/prototype-1.6.0.2.js"></script>
+
+        <!-- box2djs -->
+    <script type="text/javascript" src='box2d-3d/third_party/box2d/box2d-chrome-experiments.js'></script>
+        <!--=============================-->
+        <!-- Copy this part to your app. -->
+        <!-- END                         -->
+        <!--=============================-->
+<script type="text/javascript" src="three/Three.js"></script>
+<script type="text/javascript" src="js/Detector.js"></script>
+<script type="text/javascript" src="js/RequestAnimationFrame.js"></script>
+<script type="text/javascript" src="js/Stats.js"></script>
+
+
+<script type="text/javascript" src="fonts/droid/droid_serif_regular.typeface.js"></script>
+
+		
+<script type="text/javascript">
+// Events
+// Run the init() function once the page has finished loading.
+// Run the uninit() function when the page has is unloaded.
+window.onload = init;
+//window.onunload = uninit;
+
+// global variables
+var container, stats;
+var camera, scene, projector, renderer, mouse2d;
+var mesh;
+var g_maxspeed = 150; //max speed of the puck +/- this value to change the speed of the game
+var g_clock = 0;
+var g_timeMult = 1;
+var g_malletTransform=[];
+var g_plane;
+var g_tableTransform;
+var g_puckTransform;
+var WIDTH = 800;
+var HEIGHT = 600;
+var g_finished = false;  // for selenium testing
+
+//HUD
+//score
+var g_score = [0,0];
+
+var g_deltaTime = 0;
+g_pauseTime = 0;
+var g_pause = false;
+var g_over = false;
+
+//Physics
+var world;
+var puckBody;
+var malletBody=[];
+var mouseJoint = null;
+
+var g_subState = 0;
+var g_p = null;
+var g_fullscreen=false;
+var time, oldTime;
+// Ingame Text
+var Player1Name, Player2Name;
+var Player1Score=[], Player2Score=[];
+//var textGeo, textMaterial;
+/**
+
+ */
+function renderCallback() {
+
+				requestAnimationFrame( renderCallback );
+
+				render();
+				stats.update();
+				
+  time = new Date().getTime();
+  var elapsedTime = 0.01 * ( time - oldTime );
+  oldTime = time;
+  
+  if(g_pause)
+  {
+    if(!g_over )
+     g_pauseTime += elapsedTime;
+    if( g_pauseTime > 2 )
+    {
+       g_pauseTime = 0;
+  	   UpdateHud();
+     g_pause = false;
+    }
+    return;
+  }  
+    
+  if (elapsedTime > 1 / 60) 
+  {
+      elapsedTime = 1 / 60;
+  }
+  var stepping = false;
+  var timeStep = elapsedTime;
+  var iteration = 1;
+  if (world) 
+  {
+    Goal();
+    AIPlayer();
+    mouseJoint.SetTarget(g_p);		
+	
+    //clamp the speed of the puck 
+    if(puckBody.m_linearVelocity.Length() > g_maxspeed) 
+    {
+        puckBody.m_linearVelocity.Normalize(); 
+        puckBody.m_linearVelocity.Multiply(g_maxspeed);
+    }
+
+    world.Step(elapsedTime, iteration);
+    wallCollision(puckBody);
+		 
+    //reset the graphics
+    update(puckBody,"puck"); 
+    update(malletBody[0],"mallet0");
+    update(malletBody[1],"mallet1");
+  }
+}
+
+function render() 
+{
+		var timer = new Date().getTime() * 0.0001;
+
+		//camera.position.x = Math.cos( timer ) * 200;
+		//camera.position.z = Math.sin( timer ) * 200;
+
+		renderer.render( scene, camera );
+}
+/**
+ *   Reflects the puck when it hits the edges. 
+ *  
+ */
+function wallCollision(body)  
+{
+    if( body.m_position.x > 26.6 || body.m_position.x < -26.6 )
+    {
+       if( body.m_position.x > 26.6 )
+       {
+            body.m_position.x = 26.6;
+       }
+        if( body.m_position.x < -26.6 )
+        {   
+            body.m_position.x = -26.6;  
+        }
+        body.m_linearVelocity.Set(body.m_linearVelocity.x*-1,body.m_linearVelocity.y);
+    }
+    if( body.m_position.y > 46.0 || body.m_position.y < -46.0 )
+    {
+       if(body.m_position.x > -13.3 && body.m_position.x < 13.3)
+         return;
+       if( body.m_position.y > 46.0 )
+       {
+          body.m_position.y = 46;
+       }
+       if( body.m_position.y < 46.0 )
+       {
+          body.m_position.y = -46;
+       }
+       body.m_linearVelocity.Set(body.m_linearVelocity.x,body.m_linearVelocity.y*-1);  
+    }
+}
+
+/**
+ * Creates the client area.
+ */
+function init() {
+
+	            container = document.getElementById( 'webgl' );
+
+				camera = new THREE.Camera( 45, WIDTH / HEIGHT, 1, 1000 );
+				//camera.up.x = 0;camera.up.y = 0;camera.up.z = -1;
+				camera.position.x = 0;camera.position.y = 90;camera.position.z = 120;
+				camera.target.position.x = 0;camera.target.position.y = 0;camera.target.position.z = 0;
+				mouse2d = new THREE.Vector3( 0, 0, 1 );
+				
+				scene = new THREE.Scene();
+				scene.addLight( new THREE.AmbientLight( 0xffffff ) );
+				
+				var light = new THREE.DirectionalLight( 0xffffff, 1.0 );
+				light.position.z = 1;
+				scene.addLight( light );
+				
+				LoadAssets("assets/plane.js","plane");				
+				LoadAssets("assets/table.js","table");
+				LoadAssets("assets/mallet.js","mallet0");
+				LoadAssets("assets/mallet.js","mallet1");
+				LoadAssets("assets/puck.js","puck");
+				
+				renderer = new THREE.WebGLRenderer();
+				renderer.sortObjects = false;
+				renderer.setSize( WIDTH, HEIGHT );
+				//CreateHud();
+				
+				container.appendChild(renderer.domElement);
+
+				stats = new Stats();
+				stats.domElement.style.position = 'absolute';
+				stats.domElement.style.top = '0px';
+				container.appendChild( stats.domElement );
+	
+				headheight = document.getElementById('heading').offsetHeight;  //height of the heading div to subtract from the mouse position Y
+				
+				container.onmousemove = move;
+				container.onmouseclick = click;			
+				
+				renderCallback();	
+				
+				CreatePhysicsWorld();	
+}
+
+
+function LoadAssets(path,name)
+{
+				var loader = new THREE.JSONLoader();
+				loader.load( { model: path, callback: function( geometry ) {
+					geometry.materials[0][0].shading = THREE.SmoothShading;
+
+					var material = new THREE.MeshFaceMaterial( { color: 0xffffff, opacity:0.9, shading:THREE.SmoothShading, wireframe: true, wireframeLinewidth: 2 } );
+				
+					mesh = new THREE.Mesh( geometry, material  );
+					mesh.name = name;
+					mesh.scale.set( 1.0, 1.0, 1.0 );
+					scene.addObject( mesh );
+				} } );
+}
+
+/**
+ *  Creates the physics world for the box2d engine 
+ */
+function CreatePhysicsWorld()
+{      
+  //Physics
+  var worldAABB = new b2AABB();
+  worldAABB.minVertex.Set(-10000, -10000);
+  worldAABB.maxVertex.Set(1000, 1000);
+  var gravity = new b2Vec2(0, 0);
+  var doSleep = true;
+  world = new b2World(worldAABB, gravity, doSleep);
+  
+  //edges left
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(50, 55);
+  groundSd.restitution = 0.2;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(-80, 0);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+    
+  //edges right
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(50, 55);
+  groundSd.restitution = 0.2;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(80, 0);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd); 
+  
+ //edges Top left
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(20, 50);
+  groundSd.restitution = 1.0;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(-30, 100);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+    
+  //edges Top right
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(20, 50);
+  groundSd.restitution = 1.0;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(30, 100);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd); 
+  
+  //edges Bottom left
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(20, 50);
+  groundSd.restitution = 1.0;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(-30, -100);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+    
+  //edges Bottom right
+  var groundSd = new b2BoxDef();
+  groundSd.extents.Set(20, 50);
+  groundSd.restitution = 1.0;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(groundSd);
+  groundBd.position.Set(30, -100);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd); 
+  
+  //Corners
+  var cornerd = new b2PolyDef();
+  cornerd.vertexCount = 3;
+  cornerd.vertices[0].Set(0,2); 
+  cornerd.vertices[1].Set(0,0);
+  cornerd.vertices[2].Set(2,0);
+  cornerd.restitution = 1.0;
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(cornerd);
+  groundBd.rotation = 0.0;
+  groundBd.position.Set(-30, -50);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd); 
+  
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(cornerd);
+  groundBd.rotation = 1.57079633;
+  groundBd.position.Set(30, -50);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+  
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(cornerd);
+  groundBd.rotation = 3.14159265;
+  groundBd.position.Set(30, 50);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+  
+  var groundBd = new b2BodyDef();
+  groundBd.AddShape(cornerd);
+  groundBd.rotation = 4.71238898;
+  groundBd.position.Set(-30, 50);
+  groundBd.m_flags |= b2Body.e_allowSleepFlag;
+  world.CreateBody(groundBd);
+  //Corners end
+              
+  var puckSd = new b2CircleDef();  //puck
+  puckSd.density = 1.0;
+  puckSd.radius = 2.5;
+  puckSd.restitution = 0.8;
+  puckSd.friction = 0;
+  groundSd.linearDamping = 20;
+  var puckBd = new b2BodyDef();
+  puckBd.AddShape(puckSd);
+  puckBd.position.Set(0,-20.0);
+  puckBody = world.CreateBody(puckBd);
+  
+  puckSd = new b2CircleDef();   //mallet1
+  puckSd.density = 100.0;
+  puckSd.radius = 4.0;
+  puckSd.restitution = 1.0;
+  puckSd.friction = 0;
+  puckBd = new b2BodyDef();
+  puckBd.AddShape(puckSd);
+  puckBd.position.Set(0,40.0);
+  malletBody[0] = world.CreateBody(puckBd);
+  
+  puckSd = new b2CircleDef();   //mallet2
+  puckSd.density = 100.0;
+  puckSd.radius = 4.0;
+  puckSd.restitution = 1.0;
+  puckSd.friction = 0;
+  puckBd = new b2BodyDef();
+  puckBd.AddShape(puckSd);
+  puckBd.position.Set(0,-40.0);
+  malletBody[1] = world.CreateBody(puckBd);
+        
+  ///Make mouseJoint Player 1 Paddle
+  var md = new b2MouseJointDef();
+  md.body1 = world.GetGroundBody();
+  md.body2 = malletBody[1];
+  var p2 = new b2Vec2(0,-40.0);
+  md.target.Set(p2);
+  md.maxForce = 100000 * malletBody[1].m_mass;
+  md.timeStep =  1/60; // note it's set same as the world timestep 1/60
+  md.frequencyHz = 15;
+  mouseJoint = world.CreateJoint(md);
+  mouseJoint.m_localAnchor.Set(0.0,0.0); 
+  mouseJoint.SetTarget(p2);
+		  
+  g_p = new b2Vec2(0,-40.0);
+} 
+
+
+function CreateText(text)
+{
+		textGeo = new THREE.TextGeometry( text, {
+
+					size: 31, 
+					height: 1,
+					curveSegments: 1,
+
+					font: "droid serif",
+					weight: "normal",
+					style: "normal",
+
+					bezelThickness: 2,
+					bezelSize: 1.5,
+					bezelEnabled: false
+
+				});
+				
+				//var textMaterial = new THREE.MeshFaceMaterial();
+				var textMaterial = new THREE.MeshPhongMaterial( { color: 0x0000ff, wireframe: true } );
+				var textMesh = new THREE.Mesh( textGeo, textMaterial );
+				scene.addChild( textMesh );
+				return textMesh;
+}
+
+function CreateHud()
+{
+	Player1Name = CreateText("Rinesh");
+	Player1Name.position.y = 20;
+}
+
+function UpdateHud(text)
+{
+}
+
+
+function update(body,objectName) 
+{
+  var object = scene.getChildByName(objectName); 
+  if( body.m_position && object)
+  {
+    object.position.x = body.m_position.x;
+	object.position.z = -body.m_position.y;
+  }
+}
+
+/** 
+ *   Resize event
+  * @param {event} e event.
+ */
+function handleResizeEvent(event) {
+  resize();
+  //UpdateHud("Continue..");  // pause for a few sec while entering full screen mode
+  g_pause = true;
+  g_fullscreen = !g_fullscreen;
+  if(g_over)
+  {
+    if( g_score[0] >= 7 )
+    {
+         //UpdateHud("!!!YOU WIN!!!");
+    }
+    if( g_score[1] >= 7 )
+    {
+         //UpdateHud("YOU LOSE :(");
+    }
+  }
+
+}
+
+/** 
+ * For new game
+ * @param {event} e event.
+ */
+function click(e) {
+	e.preventDefault();
+	g_mousepos = e;
+    if( !g_fullscreen && e.x >= 650 && e.x <=790 && e.y >=550 && e.y <=590 )
+    {
+       //UpdateHud("Play");
+       g_pause = true;
+       g_over = false;
+       g_score[0] = 0;g_score[1] = 0;
+
+       malletBody[0].m_position.Set(0,40.0);  
+       malletBody[1].m_position.Set(0,-40.0); 
+       puckBody.m_position.Set(0,-20);
+       var p = new b2Vec2(0,-40.0);
+	   g_p.x = p.x; g_p.y = p.y;
+
+       
+       var mov = new b2Vec2(0.0, 0.0);
+       malletBody[0].SetLinearVelocity(mov); 
+       malletBody[1].SetLinearVelocity(mov);
+       puckBody.SetLinearVelocity(mov);
+         
+	   //reset the graphics
+	   update(puckBody,"puck"); 
+	   update(malletBody[0],"mallet0");
+	   update(malletBody[1],"mallet1");
+    }
+}
+/** 
+ * Moves the user mallet.
+ * @param {event} e event.
+ */
+function move(event) {
+
+    event.preventDefault();
+
+	
+  if(g_pause || g_over)
+    return;
+	
+ 	var bounds = renderer.domElement.getBoundingClientRect();
+	mouse2d.x = ( (event.clientX - bounds.left) / bounds.width ) * 2 - 1;
+	mouse2d.y = - ( (event.clientY - bounds.top) / bounds.height ) * 2 + 1;
+	mouse2d.z = 1;
+	
+	var r = new THREE.Ray();
+	r.origin.copy( mouse2d );
+
+	var matrix = camera.matrixWorld.clone();
+	matrix.multiplySelf( THREE.Matrix4.makeInvert( camera.projectionMatrix ) );
+	matrix.multiplyVector3( r.origin );
+	r.direction = r.origin.clone().subSelf( camera.position );
+
+     //Get the point where the ray intersects the XY plane
+	var pNormal = new THREE.Vector3(0,1,0);
+	var p = new THREE.Vector2(0,0); 
+	var numer = pNormal.dot(r.origin);
+    var denom = pNormal.dot(r.direction);
+    var t = -(numer / denom);
+	
+	p.x = (r.origin.x + r.direction.x * t); 
+	p.y = -(r.origin.z + r.direction.z * t);
+	 
+	 //console.log("Point" + p.x +","+ p.y);
+     //check the table bounds
+     if( p.x > 25 )
+        p.x =25;
+     if( p.x < -25 )
+        p.x =-25;   
+     if( p.y > -4 )
+        p.y =-4;
+     if( p.y < -45 )
+        p.y =-45; 
+
+	 g_p.x = p.x; g_p.y = p.y;
+}
+
+//////////////////////////////////////////////
+//
+//
+//                      AI 
+//  The ai is pretty simple and has some bugs.
+//
+/////////////////////////////////////////////
+
+function AIPlayer()
+{
+if( puckBody.m_position.y > 0) 
+    {
+        var movX = puckBody.m_position.x - malletBody[0].m_position.x;
+        var movY = puckBody.m_position.y - malletBody[0].m_position.y;
+        var mov = new b2Vec2(movX,movY);
+        mov.Normalize();
+        {
+            mov.Multiply(200 * malletBody[0].m_mass);
+            malletBody[0].ApplyForce(mov,malletBody[0].m_position);
+        }    
+    }
+    else if( malletBody[0].m_position.x > -27 && malletBody[0].m_position.x < 27)
+    {
+            var mov = new b2Vec2(puckBody.m_position.x - malletBody[0].m_position.x, 1.0);
+            //mov.Normalize();
+            mov.Multiply(10.0);
+            malletBody[0].SetLinearVelocity(mov);
+    }
+    else
+    {
+           var mov = new b2Vec2(0.0, 20.0);
+           malletBody[0].SetLinearVelocity(mov); 
+    }
+    if( malletBody[0].m_position.y < 0.1 )  
+    {
+        var mov = new b2Vec2(-0.5, 0.0);
+        mov.Multiply(100.0);
+        malletBody[0].SetLinearVelocity(mov); 
+   
+    }
+    if( malletBody[0].m_position.y > 45 )
+    {
+        var mov = new b2Vec2(0.0, -0.5);
+        malletBody[0].SetLinearVelocity(mov); 
+    }
+    malletBody[0].WakeUp();
+}
+
+
+/////////////////////////////////////////////
+//
+//
+//                    GOAL
+//
+//
+/////////////////////////////////////////////
+
+function Goal()
+{
+    if(puckBody.m_position.y > 50 || puckBody.m_position.y < -50)
+    {
+        malletBody[0].m_linearVelocity.SetZero();
+        malletBody[1].m_linearVelocity.SetZero();
+        puckBody.m_linearVelocity.SetZero();
+        
+        
+        malletBody[0].m_position.Set(0,40.0);  
+        malletBody[1].m_position.Set(0,-40.0); 
+        
+        var p2 = new b2Vec2(0,-40.0);
+        mouseJoint.SetTarget(p2);
+		if(g_p)
+	    {
+			g_p.x = 0.0; g_p.y = -40.0;
+		}
+        if( puckBody.m_position.y > 50 )  //You score
+        {
+            puckBody.m_position.Set(0,-20);
+            g_score[0]++;
+            if( g_score[0] >= 7 )
+            {
+                //UpdateHud("!!!YOU WIN!!!");
+                g_over = true;
+            }
+            else
+            {
+                //UpdateHud("GOAL");
+            }    
+            g_pause = true;
+        }
+        if( puckBody.m_position.y < -50 )  //AI scores
+        {
+            puckBody.m_position.Set(0,20);
+            g_score[1]++;
+            if( g_score[1] >= 7 )
+            {
+                //UpdateHud("YOU LOSE :(");
+                g_over = true;
+            }
+            else
+            {
+                //UpdateHud("GOAL");
+            }    
+            g_pause = true;
+        }
+		g_over = false; // infinite game
+    }
+    return;
+}
+</script>
+<!-- Historical Google Analytics omitted for this local copy. -->
+</head>
+<body style="text-align:center">
+<div id="heading">
+<h3>WebGL - Air Hockey</h3>
+<p style="margin:0 0 6px">Rinesh Thomas · 3D art by Roshan Poojari · <a href="fullscreen.html">Fullscreen edition</a></p>
+<a href="http://github.com/mrdoob/three.js" target="_blank">three.js</a> - Air hockey demo with <a href="http://box2d-js.sourceforge.net/" target="_blank">Box2D</a> physics.<br />
+Read more and leave comments <a href="https://web.archive.org/web/20120109064942/http://rinesh.in:80/?p=47" target="_blank">here</a>.
+</div>
+<div id="webgl" style="position:absolute;width:800px; height:600px;" />
+</body>
+</html>
