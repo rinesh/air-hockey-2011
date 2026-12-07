@@ -54,6 +54,13 @@
 			animate();
 
 			function init() {
+                if (!Detector.webgl) {
+                    var blocked = document.createElement('div');
+                    blocked.style.cssText = 'padding:2em 1em;color:white;font:16px system-ui;text-align:center';
+                    blocked.innerHTML = 'This 2011 demo needs a browser with WebGL enabled.<br><a style="color:#ff9dc2" href="../../glass-moulding.html">Back to the original post and screenshot</a>';
+                    document.body.appendChild(blocked);
+                    return;
+                }
 
 				container = document.createElement('div');
 				document.body.appendChild(container);
