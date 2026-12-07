@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PBEdit – Pushbutton engine editor | R blog</title><link rel="stylesheet" href="archive.css"></head>
+<body><header><div class="bar"><a class="brand" href="./">R blog</a><nav aria-label="Main"><a href="./">Posts</a><a href="games.html">R Games</a><a href="about.html">About</a></nav></div></header>
+<main><article><span class="eyebrow">Original post · <time datetime="2011-10-18">18 October 2011</time></span><h1>PBEdit – Pushbutton engine editor</h1><p class="byline">By Rinesh Thomas · <a href="https://web.archive.org/web/20120110101720/http://rinesh.in:80/?p=31">Original Wayback capture</a></p><aside><p>The original Flash/C# project is already on GitHub. It is preserved as source, not a browser demo.</p><p><a href="https://github.com/rinesh/PBEdit">View original PBEdit source</a></p></aside><figure><img src="media/MainForm1.jpg" alt="Screenshot of the PBEdit interface"></figure><div class="entry"><p>Disclaimer: PBEdit is in no way affiliated to Pushbutton Engine. The name PBEdit does not and should not be considered or called Pushbutton Edit, it’s just simply PBEdit.</p>
+<p>Github Repository: <a href="https://github.com/rinesh/PBEdit">https://github.com/rinesh/PBEdit</a></p>
+<p>Zipped source: <a href="https://github.com/rinesh/PBEdit">http://rinesh.in/tools/pbedit/PBEdit_src.rar</a></p>
+<p>Executable: <a href="https://github.com/rinesh/PBEdit">http://rinesh.in/tools/pbedit/PBEdit_exe.rar</a></p>
+<p>PBEdit is an incomplete Pushbutton engine editor. It was a personal project of mine which I started working on in July 2010 and worked on for about 2 months.</p>
+<p>This was my first attempt at making a game editor. I wanted to make one for some time now. Later I got busy with work and abandoned the projects. Recently I thought to make the source code public, it might be useful for someone if not the whole thing at least bits and parts of it could be useful to learn from.</p>
+<p>I had made 2 small game prototypes in Pushbutton “Keep Me in” and “Rumble Rolls”. While making any game I always feel the need to have an editor at hand. PBE engine has a really nice way of storing levels in XML. I decided to make a GUI for it, thus the ideas of the editor was born.</p>
+<p>The editor has two parts,</p>
+<ol>
+<li>Flash part</li>
+</ol>
+<p>Which is a Flash Develop project in the. /Editor folder.</p>
+<p>2.  The C# part</p>
+<p>Which is the Visual studio 2008 solution file is in the root directory</p>
+<p>I decided to go with C# because it has really good GUI components and I had previous experience with C# also because it’s possible to communicate between flash and dot net.</p>
+<p>The Flash Develop project is just like any Pushbutton engine game and has code for communication with the C# code. It has functions to send and receive data. I recommend reading this to understand how this communication is done using external API</p>
+<p><a href="http://www.adobe.com/livedocs/flash/9.0/main/wwhelp/wwhimpl/common/html/wwhelp.htm?context=LiveDocs_Parts&amp;file=00000346.html">Using the external API with an ActiveX container</a></p>
+<p>I have used the ExternalInterfaceProxy C# project from this example to call functions and receive return values. This project is added to the PBEdit solution.</p>
+<p>There are 3 projects in the solution <strong>PBEdit</strong> is the editor, one is the <strong>ExternalInterfaceProxy</strong> project mentioned above, the <strong><a href="http://www.codeproject.com/KB/vb/PropertyGridEx.aspx?fid=286800&amp;df=90&amp;mpp=25&amp;noise=3&amp;sort=Position&amp;view=Quick&amp;fr=176">PropertyGridEx</a></strong> project which is the custom property grid control I use to display entity components and properties. You can find more information and example of using this control on Codeproject.com. This is a wonderful control and was very useful.</p>
+<p>The first thing to do after downloading the opening the solution is to set the variable</p>
+<p>String swfPath = “D:\PBEdit\PBEdit\Editor\bin\Editor.swf”;</p>
+<p>in the MainForm.cs constructor to the swf created by the FlashDevelop project, Relative path didn’t seem to work. When you run the project you should see the swf running inside the widow.</p>
+<p>The next thing to do is press the “Refresh” button at the top, this fills out the combo boxes and other controls. Clicking on an entity in the swf fills the PropertyGridEx controls with its components and properties. Selecting an entity from the dropdown combo box shows its components and properties in the same way but doesn’t select it in the swf, this is one of the many things missing.</p>
+<p>The project uses <strong>LINQ</strong> which to create Classes during runtime. It’s a very useful feature, and I learnt it from here.</p>
+<p><a href="http://amroamroamro.wordpress.com/2007/06/26/understanding-linq-c-an-article-describing-the-new-language-features-of-linq/">http://amroamroamro.wordpress.com/2007/06/26/understanding-linq-c-an-article-describing-the-new-language-features-of-linq/</a></p>
+<p>var elements = from element in arrayXML.Elements()//”_”</p>
+<p>select new</p>
+<p>{</p>
+<p>childType = element.HasAttributes ? element.Attribute(“type”).Value : childType,</p>
+<p>def = element,</p>
+<p>};</p>
+<p>Where ever you find code similar to this it uses LINQ.</p>
+<p>These are some of the high level details of the project and stuff used. You will have to debug the application and learn more about it.  There are a lot of features missing. Hope this was useful.</p>
+<div><ul><li>Share this:</li><li><a href="pbedit.html">Share</a></li><li></ul><div><div><ul><li>Email</li><li><a href="pbedit.html">Print</a></li><li><li>Digg</li><li>Facebook</li><li><li>Reddit</li><li>StumbleUpon</li><li><li><div></div></li><li></ul></div></div><div></div></div>			</div></article></main><footer>A static restoration of Rinesh Thomas’s early web projects. <a href="https://github.com/rinesh/air-hockey-2011/tree/main/archive">Archive source</a></footer></body></html>
